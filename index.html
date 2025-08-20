@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>🔥 RAVI VIP SYSTEM 🔥</title>
+  <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-database-compat.js"></script>
+  <style>
+    body{
+      margin:0;font-family:"Segoe UI",Roboto,sans-serif;background:#000;
+      display:flex;align-items:center;justify-content:center;height:100vh;color:#0f0;
+    }
+    .card{
+      background:linear-gradient(145deg,#0a0a0a,#111);
+      border:2px solid #00ff66;border-radius:15px;box-shadow:0 0 25px rgba(0,255,100,0.4);
+      padding:25px;width:90%;max-width:420px;text-align:center;transition:all .3s ease;
+    }
+    .card h2,.card h3,.card h4{color:#00ff88;text-shadow:0 0 8px #00ff55;margin-bottom:15px;}
+    input,button{
+      width:100%;padding:12px;margin:10px 0;border-radius:10px;border:1px solid #00ff55;
+      font-size:16px;outline:none;transition:all .3s ease;
+    }
+    input{background:#111;color:#0f0;}
+    input::placeholder{color:#00ff55cc;}
+    button{background:#00cc44;color:#fff;font-weight:bold;cursor:pointer;border:none;box-shadow:0 0 10px rgba(0,255,100,0.4);}
+    button:hover{background:#00ff66;box-shadow:0 0 18px rgba(0,255,120,0.7);transform:scale(1.03);}
+    #dashboard{display:none;}
+
+    /* Animation Screen */
+    #welcomeScreen{
+      position:fixed;top:0;left:0;width:100%;height:100%;background:#000;
+      display:flex;align-items:center;justify-content:center;color:#0f0;font-size:28px;font-weight:bold;
+      text-shadow:0 0 15px #00ff99,0 0 30px #00ff66;animation:fadeInOut 3s ease forwards;z-index:1000;display:none;
+    }
+    @keyframes fadeInOut{0%{opacity:0;transform:scale(0.8);}20%{opacity:1;transform:scale(1.1);}50%{opacity:1;transform:scale(1);}80%{opacity:1;}100%{opacity:0;}}
+
+    /* Small helper rows */
+    .row{display:flex;gap:10px}
+  </style>
+</head>
+<body>
+  <div class="card" id="loginBox">
+    <h2>🔥 RAVI VIP SYSTEM 🔥</h2>
+    <input id="loginKey" placeholder="Enter Access Key"/>
+    <button onclick="login()">Login</button>
+    <button onclick="showAdmin()">Admin Panel</button>
+  </div>
+
+  <div class="card" id="adminBox" style="display:none;">
+    <h3>Admin Panel</h3>
+
+    <!-- When adminAuth is NOT set yet -->
+    <div id="adminSetup" style="display:none;">
+      <p style="opacity:.9">Owner Setup (first time only)</p>
+      <input id="setupPass" type="password" placeholder="Set a strong Admin Password"/>
+      <button onclick="initializeAdmin()">Initialize Admin</button>
+      <button onclick="back()">Back</button>
+    </div>
+
+    <!-- When adminAuth exists: normal login -->
+    <div id="adminLogin" style="display:none;">
+      <input id="adminPass" type="password" placeholder="Enter Admin Password"/>
+      <button onclick="checkAdmin()">Enter</button>
+      <button onclick="back()">Back</button>
+    </div>
+
+    <!-- After login -->
+    <div id="adminControls" style="display:none;margin-top:10px;">
+      <h4>Keys</h4>
+      <div class="row">
+        <input id="newKey" placeholder="New Key"/>
+        <button onclick="createKey()">Create</button>
+      </div>
+      <h4>Total Keys: <span id="totalKeys">0</span></h4>
+      <div id="keyList" style="max-height:200px;overflow:auto;text-align:left;color:#0f0;border:1px dashed #00ff66;padding:8px;border-radius:8px"></div>
+
+      <h4 style="margin-top:18px">Change Admin Password</h4>
+      <input id="currentAdmin" type="password" placeholder="Current Password"/>
+      <input id="newAdmin1" type="password" placeholder="New Password"/>
+      <input id="newAdmin2" type="password" placeholder="Confirm New Password"/>
+      <button onclick="changeAdminPassword()">Update Password</button>
+
+      <button style="margin-top:10px" onclick="backFromControls()">Logout Admin</button>
+    </div>
+  </div>
+
+  <!-- Animation Screen -->
+  <div id="welcomeScreen">✨ WELCOME TO SR MOD ✨</div>
+
+  <!-- Dashboard (Predictor) -->
+  <div id="dashboard">
+    <style>
+      body{background:#000;color:#0f0;font-family:'Segoe UI',sans-serif;text-align:center;}
+      .container{background:linear-gradient(145deg,#020202,#0d0d0d);border:2px solid #00ff66;border-radius:20px;padding:25px;width:95%;max-width:440px;margin:25px auto;box-shadow:0 0 25px rgba(0,255,100,0.4), inset 0 0 20px rgba(0,255,100,0.1);}
+      h1{color:#00ff66;text-shadow:0 0 10px rgba(0,255,100,0.9),0 0 20px rgba(0,255,100,0.7);font-size:24px;margin-bottom:15px;}
+      .signal-box{margin:12px 0;padding:15px;background:rgba(0,255,100,0.05);border:1px solid #00ff66;border-radius:12px;font-weight:bold;color:#00ff66;font-size:18px;}
+      .top-boxes{display:flex;justify-content:center;gap:25px;margin:20px 0;}
+      .circle{width:90px;height:90px;border-radius:50%;border:2px solid #00ff66;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:bold;background:#000;color:#fff;animation:glow 2s infinite alternate;}
+      @keyframes glow{from{box-shadow:0 0 10px #00ff66}to{box-shadow:0 0 30px #00ff66,0 0 40px rgba(0,255,100,0.5)}}
+      .timer{margin:10px 0;color:#00ff66;font-size:16px;}
+      h2{color:#00ff66;text-shadow:0 0 8px #00ff66;font-size:20px;margin-bottom:12px;}
+      .history{max-height:250px;overflow:auto;border:1px solid #00ff66;padding:10px;border-radius:12px;background:rgba(0,255,100,0.03);}
+      .history-item{padding:5px 0;border-bottom:1px dashed rgba(0,255,100,0.3);font-size:14px;}
+    </style>
+    <div class="container">
+      <h1>💚 RAVI VIP PREDICTOR 💚</h1>
+      <div class="signal-box" id="signalBox">Period: -- <br> Signal: --</div>
+      <div class="top-boxes">
+        <div class="circle" id="box1">--</div>
+        <div class="circle" id="box2">--</div>
+      </div>
+      <div class="timer" id="countdown">Next update in: --s</div>
+    </div>
+
+    <div class="container">
+      <h2>📜 Prediction History</h2>
+      <div class="history" id="historyList"></div>
+    </div>
+
+    <script>
+      let lastPeriod=null,lastSignal=null,winStreak=0,lossRecovery=false,lastUpdateTime=Date.now();
+      async function fetchPeriod(){
+        try{
+          const res=await fetch('https://api.bdg88zf.com/api/webapi/GetGameIssue',{
+            method:'POST',headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({typeId:1,language:0,random:"40079dcba93a48769c6ee9d4d4fae23f",signature:"D12108C4F57C549D82B23A91E0FA20AE",timestamp:Math.floor(Date.now()/1000)})
+          });
+          const d=await res.json();
+          return d?.data?.issueNumber||"Unknown";
+        }catch{return "Error"}
+      }
+      function getRandom(min,max){return Math.floor(Math.random()*(max-min+1))+min;}
+      function getSmartNumbers(sig){const bigNum=getRandom(5,9);const smallNum=getRandom(0,4);return sig==="Big"?[bigNum,smallNum]:[smallNum,bigNum];}
+      function addHistory(p,s,n1,n2){const list=document.getElementById("historyList");const item=document.createElement("div");item.className="history-item";item.textContent=`#${p} • ${s} → ${n1}, ${n2}`;list.prepend(item);while(list.children.length>80)list.removeChild(list.lastChild);}
+      async function updatePrediction(){
+        const p=await fetchPeriod();
+        if(p==="Error"||p===lastPeriod)return;
+        lastPeriod=p;lastUpdateTime=Date.now();
+        let signal;
+        if(lossRecovery){signal=lastSignal==="Big"?"Small":"Big";lossRecovery=false;winStreak=1;}
+        else if(winStreak>=getRandom(8,12)){signal=lastSignal==="Big"?"Small":"Big";lossRecovery=true;winStreak=0;}
+        else{signal=Math.random()>0.5?"Big":"Small";winStreak++;}
+        lastSignal=signal; const [n1,n2]=getSmartNumbers(signal);
+        document.getElementById("box1").textContent=n1;
+        document.getElementById("box2").textContent=n2;
+        document.getElementById("signalBox").innerHTML=`Period: ${p}<br>Signal: ${signal}`;
+        addHistory(p,signal,n1,n2);
+      }
+      function updateTimer(){const elapsed=Math.floor((Date.now()-lastUpdateTime)/1000);const rem=60-(elapsed%60);document.getElementById("countdown").textContent=`Next update in: ${rem}s`;}
+      setInterval(updatePrediction,5000);
+      setInterval(updateTimer,1000);
+    </script>
+  </div>
+
+<script>
+/* ================== Firebase ================== */
+const firebaseConfig = {
+  apiKey: "AIzaSyAkHsISaB7U5a4eU3XZuVgUfXn6OzUecLg",
+  authDomain: "sr-new-vip.firebaseapp.com",
+  databaseURL: "https://sr-new-vip-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "sr-new-vip",
+  storageBucket: "sr-new-vip.appspot.com",
+  messagingSenderId: "388825949653",
+  appId: "1:388825949653:web:33f0e239a92d16fbb1f0c6"
+};
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+
+/* =============== Utility: PBKDF2 Hashing (Web Crypto) =============== */
+const ADMIN_NODE = "adminAuth";              // where salt/hash/iterations stored
+const PBKDF2_ITER = 250000;                  // strong iteration count
+const DERIVED_LEN = 32;                      // 256-bit
+
+function strToBuf(str){return new TextEncoder().encode(str);}
+function bufToB64(buf){return btoa(String.fromCharCode(...new Uint8Array(buf)));}
+function b64ToBuf(b64){return Uint8Array.from(atob(b64), c=>c.charCodeAt(0)).buffer;}
+function getRandomBytes(len){const a=new Uint8Array(len);crypto.getRandomValues(a);return a.buffer;}
+
+async function deriveKeyBytes(password, saltBuf, iterations=PBKDF2_ITER, len=DERIVED_LEN){
+  const keyMaterial = await crypto.subtle.importKey("raw", strToBuf(password), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits({name:"PBKDF2", hash:"SHA-256", salt:saltBuf, iterations}, keyMaterial, len*8);
+  return bits; // ArrayBuffer
+}
+function timingSafeEqual(aBuf, bBuf){
+  const a=new Uint8Array(aBuf), b=new Uint8Array(bBuf);
+  if(a.length!==b.length) return false;
+  let out=0; for(let i=0;i<a.length;i++){ out |= (a[i]^b[i]); }
+  return out===0;
+}
+
+/* ============== UI flow helpers ============== */
+function showAdmin(){
+  document.getElementById("loginBox").style.display="none";
+  document.getElementById("adminBox").style.display="block";
+  // Detect whether admin is initialized
+  db.ref(ADMIN_NODE).once("value", snap=>{
+    if(snap.exists()){
+      document.getElementById("adminSetup").style.display="none";
+      document.getElementById("adminLogin").style.display="block";
+      document.getElementById("adminControls").style.display="none";
+    }else{
+      document.getElementById("adminSetup").style.display="block";
+      document.getElementById("adminLogin").style.display="none";
+      document.getElementById("adminControls").style.display="none";
+    }
+  });
+}
+function back(){
+  document.getElementById("adminBox").style.display="none";
+  document.getElementById("loginBox").style.display="block";
+}
+function backFromControls(){
+  document.getElementById("adminControls").style.display="none";
+  document.getElementById("adminLogin").style.display="block";
+}
+
+/* ============== Admin Initialize (first time only) ============== */
+async function initializeAdmin(){
+  const pass = document.getElementById("setupPass").value;
+  if(!pass || pass.length<8){ alert("Use 8+ char strong password."); return; }
+  const salt = getRandomBytes(16);
+  const derived = await deriveKeyBytes(pass, salt, PBKDF2_ITER, DERIVED_LEN);
+  const payload = {
+    salt: bufToB64(salt),
+    hash: bufToB64(derived),
+    iterations: PBKDF2_ITER,
+    len: DERIVED_LEN,
+    createdAt: Date.now()
+  };
+  await db.ref(ADMIN_NODE).set(payload);
+  alert("Admin initialized successfully.");
+  document.getElementById("adminSetup").style.display="none";
+  document.getElementById("adminLogin").style.display="block";
+}
+
+/* ============== Admin Login (verify with hash) ============== */
+async function checkAdmin(){
+  const pass = document.getElementById("adminPass").value;
+  if(!pass){ alert("Enter password"); return; }
+  const snap = await db.ref(ADMIN_NODE).once("value");
+  if(!snap.exists()){ alert("Admin not initialized."); return; }
+  const cfg = snap.val();
+  const saltBuf = b64ToBuf(cfg.salt);
+  const want = b64ToBuf(cfg.hash);
+  const got  = await deriveKeyBytes(pass, saltBuf, cfg.iterations||PBKDF2_ITER, cfg.len||DERIVED_LEN);
+  if(timingSafeEqual(got, want)){
+    document.getElementById("adminLogin").style.display="none";
+    document.getElementById("adminControls").style.display="block";
+    loadKeys();
+  }else{
+    alert("Wrong password");
+  }
+}
+
+/* ============== Change Admin Password ============== */
+async function changeAdminPassword(){
+  const cur = document.getElementById("currentAdmin").value.trim();
+  const n1  = document.getElementById("newAdmin1").value.trim();
+  const n2  = document.getElementById("newAdmin2").value.trim();
+  if(!cur||!n1||!n2){ alert("Fill all fields"); return; }
+  if(n1!==n2){ alert("New passwords do not match"); return; }
+  if(n1.length<8){ alert("Use 8+ char strong password."); return; }
+
+  const snap = await db.ref(ADMIN_NODE).once("value");
+  if(!snap.exists()){ alert("Admin not initialized."); return; }
+  const cfg = snap.val();
+  const saltBufOld = b64ToBuf(cfg.salt);
+  const want = b64ToBuf(cfg.hash);
+  const got  = await deriveKeyBytes(cur, saltBufOld, cfg.iterations||PBKDF2_ITER, cfg.len||DERIVED_LEN);
+  if(!timingSafeEqual(got, want)){ alert("Current password incorrect"); return; }
+
+  // Set new password
+  const newSalt = getRandomBytes(16);
+  const newHash = await deriveKeyBytes(n1, newSalt, PBKDF2_ITER, DERIVED_LEN);
+  await db.ref(ADMIN_NODE).update({
+    salt: bufToB64(newSalt),
+    hash: bufToB64(newHash),
+    iterations: PBKDF2_ITER,
+    len: DERIVED_LEN,
+    rotatedAt: Date.now()
+  });
+  document.getElementById("currentAdmin").value="";
+  document.getElementById("newAdmin1").value="";
+  document.getElementById("newAdmin2").value="";
+  alert("Admin password updated.");
+}
+
+/* ============== Key management ============== */
+function createKey(){
+  const k=document.getElementById("newKey").value.trim();
+  if(!k) return;
+  db.ref("keys/"+k).set({used:false,device:""}).then(loadKeys);
+}
+function loadKeys(){
+  db.ref("keys").once("value",s=>{
+    const d=s.val()||{};let total=0;let html="";
+    for(let k in d){ total++; html+=`<div>🔑 ${k} ${d[k].used?"✅":"❌"}</div>`; }
+    document.getElementById("keyList").innerHTML=html;
+    document.getElementById("totalKeys").innerText=total;
+  })
+}
+
+/* ============== User login (unchanged) ============== */
+function login(){
+  const key=document.getElementById("loginKey").value.trim();
+  if(!key) return;
+  const dev=navigator.userAgent;
+  db.ref("keys/"+key).once("value",s=>{
+    if(s.exists()){
+      const d=s.val();
+      if(!d.device||d.device===dev){
+        db.ref("keys/"+key).update({used:true,device:dev});
+        document.getElementById("loginBox").style.display="none";
+        document.getElementById("welcomeScreen").style.display="flex";
+        setTimeout(()=>{
+          document.getElementById("welcomeScreen").style.display="none";
+          document.getElementById("dashboard").style.display="block";
+          document.body.style.display="block"; // reset flex
+        },3000);
+      }else alert("Key already used on another device");
+    } else alert("Invalid Key");
+  })
+}
+</script>
+</body>
+  </html>
